@@ -6,12 +6,12 @@ on:
     - cron: '30 0 * * *'   # Subah 5:30 baje Pakistan - Backup
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   make-video:
     runs-on: ubuntu-latest
-    # --- NEW: Pixabay Key Bot Tak Pahunchanay Ke Liye ---
-    env:
-      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Setup Python
