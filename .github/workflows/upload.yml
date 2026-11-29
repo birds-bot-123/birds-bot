@@ -9,6 +9,9 @@ on:
 jobs:
   make-video:
     runs-on: ubuntu-latest
+    # --- NEW: Pixabay Key Bot Tak Pahunchanay Ke Liye ---
+    env:
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - name: Setup Python
@@ -18,12 +21,12 @@ jobs:
       - name: Install FFmpeg + Libraries
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install requests google-api-python-client google-auth-oauthlib
+          pip install requests google-api-python-client google-auth-oauthlib Pillow
       - name: Create token.json from Secrets
         run: |
           echo '{"token":"","refresh_token":"${{ secrets.YOUTUBE_REFRESH_TOKEN }}","token_uri":"https://oauth2.googleapis.com/token","client_id":"${{ secrets.YOUTUBE_CLIENT_ID }}","client_secret":"${{ secrets.YOUTUBE_CLIENT_SECRET }}","scopes":["https://www.googleapis.com/auth/youtube.upload"],"expiry":"2026-01-01T00:00:00Z"}' > token.json
       - name: Run Main
-        run: python main.py
+        run: python make_video.py
       - name: Save State
         run: |
           git config user.name "bot"
