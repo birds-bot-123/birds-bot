@@ -1,4 +1,3 @@
-
 import random, datetime, requests, os, json, subprocess, urllib.parse, time, math, wave
 
 today = datetime.date.today()
@@ -33,7 +32,7 @@ Perfect for sleep, study, work, meditation and focus.
 
 Subscribe for daily relaxing nature sounds.
 
-Sounds & Images: 100% Royalty-Free from Pixabay & AI Generated. No copyrighted material used.
+Sounds: From Openverse - Creative Commons License, Commercial Use Allowed. Images: AI Generated. No copyrighted material used.
 
 #BirdSounds #Relaxing #Nature #Sleep #Focus #BirdChirping #Day{day_num}"""
 
@@ -96,11 +95,11 @@ draw.text((35, 650), f"{mood} | Relax, Sleep, Study", fill=(255, 220, 100), font
 img.save("bg.jpg")
 print("Thumbnail tayyar! AI Real Photo + Title!")
 
-# --- 4. NEW: AUDIO - BOT KHUD PIXABAY SE 5 REAL AWAZEIN UTHAYEGA + DAILY UNIQUE MIX ---
-print("Bot khud Pixabay se 5 REAL awazein utha raha hai...")
-PIXABAY_KEY = os.environ.get("PIXABAY_API_KEY", "")
+# --- 4. FIXED: AUDIO - BOT KHUD OPENVERSE SE 5 REAL AWAZEIN UTHAYEGA + DAILY UNIQUE MIX ---
+print("Bot khud Openverse se 5 REAL awazein utha raha hai...")
+# Pixabay ka sound-effects API hai hi nahi - is liye Openverse use kar rahe hain. Key ki zaroorat nahi, 100% Copyright Safe (Commercial License)
 
-PIXABAY_QUERY = {
+OPENVERSE_QUERY = {
     "Forest Birds": "birds chirping forest",
     "Morning Sparrow": "sparrow chirping",
     "Nightingale": "nightingale singing",
@@ -112,33 +111,43 @@ PIXABAY_QUERY = {
     "Owl": "owl hooting night",
     "Finch": "finch chirping",
 }
-query = PIXABAY_QUERY.get(bird, "birds chirping morning")
+query = OPENVERSE_QUERY.get(bird, "birds chirping morning")
 bird_files = []
 
-# Koshish karo Pixabay se
+# Koshish karo Openverse se
 try:
-    if PIXABAY_KEY:
-        api_url = f"https://pixabay.com/api/sound-effects/?key={PIXABAY_KEY}&q={urllib.parse.quote(query)}&per_page=50"
-        resp = requests.get(api_url, timeout=30).json()
-        hits = resp.get("hits", [])
-        print(f"Pixabay se {len(hits)} awazein mili!")
-        # DAILY UNIQUE - Roz alag 5
-        rng_pix = random.Random(f"{today_str}-{bird}")
-        rng_pix.shuffle(hits)
-        selected = hits[:5]
-        for i, hit in enumerate(selected):
-            audio_url = hit["audio"]
-            print(f"Downloading {i+1}/5: {hit.get('tags','bird')}")
-            audio_data = requests.get(audio_url, timeout=30).content
-            open(f"bird_{i}.mp3", "wb").write(audio_data)
-            bird_files.append(f"bird_{i}.mp3")
-    else:
-        print("PIXABAY_API_KEY nahi mili! Backup wala purana tareeka use ho raha hai")
+    api_url = f"https://api.openverse.org/v1/audio/?q={urllib.parse.quote(query)}&page_size=50&license_type=commercial&filter_dead=false"
+    resp = requests.get(api_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=30).json()
+    hits = resp.get("results", [])
+    print(f"Openverse se {len(hits)} awazein mili!")
+    # DAILY UNIQUE - Roz alag 5
+    rng_pix = random.Random(f"{today_str}-{bird}")
+    rng_pix.shuffle(hits)
+    selected = hits[:5]
+    for i, hit in enumerate(selected):
+        audio_url = hit.get("url")
+        if not audio_url:
+            continue
+        print(f"Downloading {i+1}/5: {hit.get('title','bird')} - License: {hit.get('license','')}")
+        audio_data = requests.get(audio_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=30).content
+        # Openverse kabhi mp3, kabhi wav deta hai - extension url se le lo
+        ext = "mp3"
+        if ".wav" in audio_url.lower():
+            ext = "wav"
+        elif ".ogg" in audio_url.lower():
+            ext = "ogg"
+        fname = f"bird_{i}.{ext}"
+        open(fname, "wb").write(audio_data)
+        # Agar wav/ogg hai to mp3 me badal do taake aage mix me masla na ho
+        if ext != "mp3":
+            subprocess.run(["ffmpeg", "-y", "-i", fname, f"bird_{i}.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            fname = f"bird_{i}.mp3"
+        bird_files.append(fname)
 except Exception as e:
-    print(f"Pixabay fail: {e}, backup use ho raha hai")
+    print(f"Openverse fail: {e}, backup use ho raha hai")
     bird_files = []
 
-# Agar Pixabay fail ho jaye to purana robot wala backup - taake video rukey nahi
+# Agar Openverse fail ho jaye to purana robot wala backup - taake video rukey nahi
 if len(bird_files) < 3:
     print("Backup: GitHub khud awaz bana raha hai...")
     def make_chirp_file(filename, seed):
