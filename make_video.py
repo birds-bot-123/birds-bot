@@ -39,7 +39,6 @@ Sounds: From Xeno-canto - CC License, 100% Copyright Free. Images: AI Generated.
 print("Bot AI se REAL photo bana raha hai...")
 BASE_STYLE = "Ultra realistic real photograph, taken with Canon EOS R5 camera, 85mm lens, f/1.8, natural daylight, sharp detailed feathers, real bird eyes, soft green blurred background, wildlife photography, 8k photo, NOT cartoon, NOT illustration, NOT painting, NOT 3D, NOT anime"
 
-# Har bird ke 3 ALAG scenes - har dafa random ek uthayega
 BIRD_SCENES = {
     "Forest Birds": ["Two colorful wild birds sitting together on a mossy tree branch in a green forest, morning sunlight", "A flock of small birds flying over green forest at golden hour", "Colorful birds bathing in a small forest pond, sunlight through leaves"],
     "Morning Sparrow": ["A small brown house sparrow sitting on a wooden garden fence at sunrise, warm golden light", "Sparrow eating seeds on a garden stone, morning dew", "Two sparrows chirping on a tree branch in spring garden"],
@@ -55,7 +54,6 @@ BIRD_SCENES = {
 scenes = BIRD_SCENES.get(bird, BIRD_SCENES["Forest Birds"])
 rng_pic = random.Random(f"{today_str}-{bird}-{time.time()}")
 scene = rng_pic.choice(scenes)
-# Seed ab har dafa RANDOM - purani pic kabhi repeat nahi hogi
 random_seed = random.randint(1, 999999999)
 full_prompt = f"{scene}, {BASE_STYLE}, {mood.lower()} mood, unique photo"
 encoded = urllib.parse.quote(full_prompt)
@@ -79,7 +77,13 @@ for try_no in range(3):
 
 if not photo_ok:
     print("AI fail, backup Pexels photo...")
-    r2 = requests.get("https://images.pexels.com/photos/1661179/pexels-photo-1661179.jpeg?auto=compress&cs=tinysrgb&w=1280&h=720", timeout=30)
+    # FIX: 1 ki jagah 3 backup pics, taake 1 fail ho to dusri chale
+    pexels_list = [
+        "https://images.pexels.com/photos/1661179/pexels-photo-1661179.jpeg?auto=compress&cs=tinysrgb&w=1280&h=720",
+        "https://images.pexels.com/photos/3497589/pexels-photo-3497589.jpeg?auto=compress&cs=tinysrgb&w=1280&h=720",
+        "https://images.pexels.com/photos/2575409/pexels-photo-2575409.jpeg?auto=compress&cs=tinysrgb&w=1280&h=720",
+    ]
+    r2 = requests.get(random.choice(pexels_list), timeout=30)
     open("bg.jpg", "wb").write(r2.content)
 
 from PIL import Image, ImageDraw, ImageFont
@@ -98,9 +102,8 @@ draw.text((35, 650), f"{mood} | Relax, Sleep, Study", fill=(255, 220, 100), font
 img.save("bg.jpg")
 print("Thumbnail tayyar! AI Real Photo + Title!")
 
-# --- 4. AUDIO - FIXED: XENO-CANTO SE 100% REAL AWAZ - NO COMPUTER SOUND ---
+# --- 4. AUDIO - FINAL FIXED: Xeno-canto REAL awaz ---
 print("Bot Xeno-canto se 5 REAL awazein utha raha hai...")
-# Xeno-canto ke liye Scientific / English naam
 XENO_QUERY = {
     "Forest Birds": "birds chirping",
     "Morning Sparrow": "Passer domesticus",
@@ -115,6 +118,14 @@ XENO_QUERY = {
 }
 xeno_q = XENO_QUERY.get(bird, "birds chirping")
 bird_files = []
+file_counter = [0]  # FIX 1: Har file ka naam hamesha ALAG hoga, upar nahi chadhega
+
+def is_valid_audio(path):
+    # FIX 2: File sahi hai ya kharab, pehle check karo
+    if not os.path.exists(path) or os.path.getsize(path) < 10000:
+        return False
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "null", "-"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return r.returncode == 0
 
 def download_xeno(query, count=5):
     files = []
@@ -126,61 +137,68 @@ def download_xeno(query, count=5):
         print(f"Xeno-canto se {len(hits)} REAL awazein mili! Query: {query}")
         if not hits:
             return files
-        # RANDOM 5 uthao - har dafa alag awaz
-        rng = random.Random(f"{today_str}-{query}-{time.time()}")
+        rng = random.Random(f"{today_str}-{query}-{time.time()}-{random.randint(1,99999)}")
         rng.shuffle(hits)
-        selected = hits[:count]
-        for i, hit in enumerate(selected):
+        for hit in hits:
+            if len(files) >= count:
+                break
             mp3_url = hit.get("file")
             if not mp3_url:
                 continue
             if mp3_url.startswith("//"):
                 mp3_url = "https:" + mp3_url
-            print(f"Downloading {i+1}/5: {hit.get('en','bird')} - {hit.get('loc','')} - ID {hit.get('id')}")
-            audio_data = requests.get(mp3_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=40).content
-            if len(audio_data) < 5000:
+            # FIX 1: Alag naam
+            idx = file_counter[0]
+            file_counter[0] += 1
+            fname = f"bird_{idx}.mp3"
+            try:
+                print(f"Downloading: {hit.get('en','bird')} - ID {hit.get('id')}")
+                audio_data = requests.get(mp3_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=40).content
+                if len(audio_data) < 10000:
+                    print("Skip - choti file")
+                    continue
+                open(fname, "wb").write(audio_data)
+                subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", fname, "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "4", f"bird_{idx}_fixed.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                if os.path.exists(f"bird_{idx}_fixed.mp3") and is_valid_audio(f"bird_{idx}_fixed.mp3"):
+                    os.replace(f"bird_{idx}_fixed.mp3", fname)
+                # FIX 2: Sirf sahi file ko list me dalo
+                if is_valid_audio(fname):
+                    files.append(fname)
+                    print(f"OK - {fname} sahi hai")
+                else:
+                    print(f"Skip - kharab file {fname}")
+                    if os.path.exists(fname):
+                        os.remove(fname)
+            except Exception as e:
+                print(f"Skip: {e}")
                 continue
-            fname = f"bird_{i}.mp3"
-            open(fname, "wb").write(audio_data)
-            # Agar mp3 kharab ho to ffmpeg se fix karo
-            subprocess.run(["ffmpeg", "-y", "-i", fname, "-c:a", "libmp3lame", "-q:a", "4", f"bird_{i}_fixed.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if os.path.exists(f"bird_{i}_fixed.mp3") and os.path.getsize(f"bird_{i}_fixed.mp3") > 5000:
-                os.replace(f"bird_{i}_fixed.mp3", fname)
-            files.append(fname)
     except Exception as e:
         print(f"Xeno fail: {e}")
     return files
 
 bird_files = download_xeno(xeno_q, 5)
 
-# Agar Xeno se kam mili to dusri query try karo - LEKIN COMPUTER SOUND KABHI NAHI
 if len(bird_files) < 3:
     print("Xeno se kam mili, dusri REAL query try ho rahi hai...")
     bird_files += download_xeno("birds chirping forest", 5 - len(bird_files))
 
 if len(bird_files) < 3:
-    print("Xeno se kam mili, Wikimedia se REAL awaz try ho rahi hai...")
-    try:
-        # Wikimedia Commons - Free REAL bird sounds
-        wiki_urls = [
-            "https://upload.wikimedia.org/wikipedia/commons/5/5f/Blackbird_song.ogg",
-            "https://upload.wikimedia.org/wikipedia/commons/9/9a/Cuckoo.ogg",
-        ]
-        for i, u in enumerate(wiki_urls):
-            if len(bird_files) >= 3:
-                break
-            d = requests.get(u, timeout=30).content
-            open(f"bird_wiki_{i}.ogg", "wb").write(d)
-            subprocess.run(["ffmpeg", "-y", "-i", f"bird_wiki_{i}.ogg", f"bird_{len(bird_files)}.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            bird_files.append(f"bird_{len(bird_files)}.mp3")
-    except Exception as e:
-        print(f"Wikimedia fail: {e}")
+    print("Xeno se kam mili, teesri REAL query try ho rahi hai...")
+    bird_files += download_xeno("songbird", 5 - len(bird_files))
+
+if len(bird_files) < 3:
+    print("Xeno se kam mili, chauthi REAL query try ho rahi hai...")
+    bird_files += download_xeno("birdsong", 5 - len(bird_files))
+
+if len(bird_files) == 0:
+    print("CRITICAL: Koi REAL awaz nahi mili, aaj video nahi banegi")
+    exit(1)
 
 print(f"Total {len(bird_files)} REAL birds mil gaye, ab MIX ban raha hai...")
 
 hour_files = []
 for hour in range(8):
-    rng = random.Random(f"{today_str}-hour-{hour}")
+    rng = random.Random(f"{today_str}-hour-{hour}-{random.randint(1,9999)}")
     chosen = rng.sample(bird_files, min(5, len(bird_files)))
     print(f"Ghanta {hour+1}/8 Mix: {chosen}")
     volumes = [0.8, 0.4, 0.35, 0.3, 0.25]
@@ -188,10 +206,14 @@ for hour in range(8):
     filters = []
     for j, bf in enumerate(chosen):
         inputs.extend(["-stream_loop", "-1", "-i", bf])
-        filters.append(f"[{j}:a]volume={volumes[j]}[a{j}]")
-    filter_complex = ";".join(filters) + f";{''.join([f'[a{j}]' for j in range(len(chosen))])}amix=inputs={len(chosen)}:duration=longest:dropout_transition=0[aout]"
+        filters.append(f"[{j}:a]aresample=44100,volume={volumes[j]}[a{j}]")
+    filter_complex = ";".join(filters) + f";{''.join([f'[a{j}]' for j in range(len(chosen))])}amix=inputs={len(chosen)}:duration=longest:dropout_transition=0,aresample=44100[aout]"
     cmd_mix = ["ffmpeg", "-y"] + inputs + ["-filter_complex", filter_complex, "-map", "[aout]", "-t", "3600", "-c:a", "aac", "-b:a", "128k", f"hour_{hour}.m4a"]
-    subprocess.run(cmd_mix, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # FIX 3: check=True HATA diya, fail hua to backup se banega, rukega nahi
+    r = subprocess.run(cmd_mix, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if r.returncode != 0 or not os.path.exists(f"hour_{hour}.m4a") or os.path.getsize(f"hour_{hour}.m4a") < 10000:
+        print(f"Ghanta {hour+1} mix fail, single file backup se bana raha hun...")
+        subprocess.run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", bird_files[0], "-t", "3600", "-c:a", "aac", "-b:a", "128k", f"hour_{hour}.m4a"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     hour_files.append(f"hour_{hour}.m4a")
 
 with open("concat.txt", "w") as f:
