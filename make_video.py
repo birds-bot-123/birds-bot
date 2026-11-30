@@ -31,7 +31,7 @@ Perfect for sleep, study, work, meditation and focus.
 
 Subscribe for daily relaxing nature sounds.
 
-Sounds: From Xeno-canto - CC License, 100% Copyright Free. Images: AI Generated.
+Sounds: From Xeno-canto / Wikimedia Commons - CC License, 100% Copyright Free. Images: AI Generated.
 
 #BirdSounds #Relaxing #Nature #Sleep #Focus #BirdChirping #Day{day_num}"""
 
@@ -102,7 +102,7 @@ draw.text((35, 650), f"{mood} | Relax, Sleep, Study", fill=(255, 220, 100), font
 img.save("bg.jpg")
 print("Thumbnail tayyar! AI Real Photo + Title!")
 
-# --- 4. AUDIO - FINAL FIXED: Xeno-canto REAL awaz ---
+# --- 4. AUDIO - NAYI SETTING: Xeno + Wikimedia Backup ---
 print("Bot Xeno-canto se 5 REAL awazein utha raha hai...")
 XENO_QUERY = {
     "Forest Birds": "birds chirping",
@@ -127,53 +127,98 @@ def is_valid_audio(path):
     r = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "null", "-"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return r.returncode == 0
 
+def download_one_file(url, idx):
+    # NAYI SETTING: Xeno ho ya Wikimedia, 1 hi function se download + check
+    fname = f"bird_{idx}.mp3"
+    try:
+        audio_data = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=40).content
+        if len(audio_data) < 10000:
+            print("Skip - choti file")
+            return None
+        open(fname, "wb").write(audio_data)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", fname, "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "4", f"bird_{idx}_fixed.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.path.exists(f"bird_{idx}_fixed.mp3") and is_valid_audio(f"bird_{idx}_fixed.mp3"):
+            os.replace(f"bird_{idx}_fixed.mp3", fname)
+        if is_valid_audio(fname):
+            print(f"OK - {fname} sahi hai")
+            return fname
+        else:
+            print(f"Skip - kharab file {fname}")
+            if os.path.exists(fname):
+                os.remove(fname)
+            return None
+    except Exception as e:
+        print(f"Skip: {e}")
+        return None
+
 def download_xeno(query, count=5):
     files = []
+    # NAYI SETTING: Pehle API v2, phir v3 - dono try karo
+    for api_ver in ["2", "3"]:
+        if len(files) >= count:
+            break
+        try:
+            api_url = f"https://xeno-canto.org/api/{api_ver}/recordings?query={urllib.parse.quote(query)}"
+            resp = requests.get(api_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+            print(f"Xeno v{api_ver} status: {resp.status_code}")
+            data = resp.json()
+            hits = data.get("recordings", [])
+            print(f"Xeno-canto se {len(hits)} REAL awazein mili! Query: {query} v{api_ver}")
+            if not hits:
+                continue
+            rng = random.Random(f"{today_str}-{query}-{time.time()}-{random.randint(1,99999)}")
+            rng.shuffle(hits)
+            for hit in hits:
+                if len(files) >= count:
+                    break
+                mp3_url = hit.get("file")
+                if not mp3_url:
+                    continue
+                if mp3_url.startswith("//"):
+                    mp3_url = "https:" + mp3_url
+                idx = file_counter[0]
+                file_counter[0] += 1
+                print(f"Downloading: {hit.get('en','bird')} - ID {hit.get('id')}")
+                got = download_one_file(mp3_url, idx)
+                if got:
+                    files.append(got)
+        except Exception as e:
+            print(f"Xeno v{api_ver} fail: {e}")
+    return files
+
+def download_wikimedia(query, count=5):
+    # NAYI SETTING: Xeno ne 0 diya to Wikimedia se REAL awaz
+    files = []
     try:
-        api_url = f"https://xeno-canto.org/api/2/recordings?query={urllib.parse.quote(query)}"
-        resp = requests.get(api_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+        print(f"Wikimedia se REAL awaz dhoond raha hun: {query}")
+        api_url = "https://commons.wikimedia.org/w/api.php"
+        params = {
+            "action": "query", "format": "json",
+            "generator": "search", "gsrsearch": f"filetype:audio {query} bird song",
+            "gsrnamespace": 6, "gsrlimit": 15,
+            "prop": "imageinfo", "iiprop": "url"
+        }
+        resp = requests.get(api_url, params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
         data = resp.json()
-        hits = data.get("recordings", [])
-        print(f"Xeno-canto se {len(hits)} REAL awazein mili! Query: {query}")
-        if not hits:
-            return files
-        rng = random.Random(f"{today_str}-{query}-{time.time()}-{random.randint(1,99999)}")
-        rng.shuffle(hits)
-        for hit in hits:
+        pages = data.get("query", {}).get("pages", {})
+        urls = []
+        for p in pages.values():
+            u = p.get("imageinfo", [{}])[0].get("url", "")
+            if u.lower().endswith((".ogg", ".mp3", ".wav", ".flac")):
+                urls.append(u)
+        print(f"Wikimedia se {len(urls)} files mili!")
+        random.shuffle(urls)
+        for u in urls:
             if len(files) >= count:
                 break
-            mp3_url = hit.get("file")
-            if not mp3_url:
-                continue
-            if mp3_url.startswith("//"):
-                mp3_url = "https:" + mp3_url
-            # FIX 1: Alag naam
             idx = file_counter[0]
             file_counter[0] += 1
-            fname = f"bird_{idx}.mp3"
-            try:
-                print(f"Downloading: {hit.get('en','bird')} - ID {hit.get('id')}")
-                audio_data = requests.get(mp3_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=40).content
-                if len(audio_data) < 10000:
-                    print("Skip - choti file")
-                    continue
-                open(fname, "wb").write(audio_data)
-                subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", fname, "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "4", f"bird_{idx}_fixed.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                if os.path.exists(f"bird_{idx}_fixed.mp3") and is_valid_audio(f"bird_{idx}_fixed.mp3"):
-                    os.replace(f"bird_{idx}_fixed.mp3", fname)
-                # FIX 2: Sirf sahi file ko list me dalo
-                if is_valid_audio(fname):
-                    files.append(fname)
-                    print(f"OK - {fname} sahi hai")
-                else:
-                    print(f"Skip - kharab file {fname}")
-                    if os.path.exists(fname):
-                        os.remove(fname)
-            except Exception as e:
-                print(f"Skip: {e}")
-                continue
+            print(f"Downloading Wikimedia: {u[:80]}")
+            got = download_one_file(u, idx)
+            if got:
+                files.append(got)
     except Exception as e:
-        print(f"Xeno fail: {e}")
+        print(f"Wikimedia fail: {e}")
     return files
 
 bird_files = download_xeno(xeno_q, 5)
@@ -183,12 +228,16 @@ if len(bird_files) < 3:
     bird_files += download_xeno("birds chirping forest", 5 - len(bird_files))
 
 if len(bird_files) < 3:
-    print("Xeno se kam mili, teesri REAL query try ho rahi hai...")
-    bird_files += download_xeno("songbird", 5 - len(bird_files))
+    print("Xeno BLOCK hai, ab Wikimedia backup se le raha hun...")
+    bird_files += download_wikimedia(xeno_q, 5 - len(bird_files))
 
 if len(bird_files) < 3:
-    print("Xeno se kam mili, chauthi REAL query try ho rahi hai...")
-    bird_files += download_xeno("birdsong", 5 - len(bird_files))
+    print("Wikimedia dusri query...")
+    bird_files += download_wikimedia("bird song", 5 - len(bird_files))
+
+if len(bird_files) < 3:
+    print("Wikimedia teesri query...")
+    bird_files += download_wikimedia("birds chirping", 5 - len(bird_files))
 
 if len(bird_files) == 0:
     print("CRITICAL: Koi REAL awaz nahi mili, aaj video nahi banegi")
