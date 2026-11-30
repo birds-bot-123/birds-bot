@@ -3,7 +3,6 @@ name: Daily Birds Video
 on:
   schedule:
     - cron: '0 0 * * *'    # Subah 5:00 baje Pakistan
-    - cron: '30 0 * * *'   # Subah 5:30 baje Pakistan - Backup
   workflow_dispatch:
 
 permissions:
