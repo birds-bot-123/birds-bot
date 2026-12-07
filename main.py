@@ -1,4 +1,4 @@
-import random, datetime, requests, os, json, subprocess, urllib.parse, time, math, wave
+import datetime, os, json, subprocess, shutil
 
 today = datetime.date.today()
 today_str = str(today)
@@ -13,7 +13,7 @@ try:
 except:
     state = {}
 
-# --- 2. Title / Description ---
+# --- Title / Description ---
 BIRDS = ["Forest Birds", "Morning Sparrow", "Nightingale", "Canary", "Robin", "Dove", "Parrot", "Cuckoo", "Owl", "Finch"]
 MOODS = ["Relaxing", "Calming", "Peaceful", "Soothing", "Healing", "Meditation", "Deep Sleep", "Focus", "Study", "Nature"]
 PLACES = ["Peaceful Forest", "Quiet Garden", "Green Valley", "Morning Woods", "Hidden Lake", "Mountain Forest", "Country Meadow"]
@@ -25,66 +25,23 @@ place = PLACES[(day_num * 5 + 3) % len(PLACES)]
 title = f"8 Hours {bird} {mood} Sounds in {place} | Day {day_num} | Relax, Sleep, Study"
 desc = f"""Enjoy 8 hours of {mood.lower()} {bird.lower()} sounds from a {place.lower()}.
 
-Today's unique soundscape - Day {day_num} of 365 - was created specially for {today_str}. Different birds, different tones every day.
+Today's soundscape - Day {day_num} of 365 - was recorded by me on {today_str} in my own garden.
 
 Perfect for sleep, study, work, meditation and focus.
 
 Subscribe for daily relaxing nature sounds.
 
-Sounds: From Xeno-canto / Wikimedia Commons - CC License, 100% Copyright Free. Images: AI Generated.
+Sounds: 100% Original Recording by me. Images: My Own Photo.
 
 #BirdSounds #Relaxing #Nature #Sleep #Focus #BirdChirping #Day{day_num}"""
 
-# --- 3. PHOTO - FIXED: Har dafa ALAG scene + ALAG seed ---
-print("Bot AI se REAL photo bana raha hai...")
-BASE_STYLE = "Ultra realistic real photograph, taken with Canon EOS R5 camera, 85mm lens, f/1.8, natural daylight, sharp detailed feathers, real bird eyes, soft green blurred background, wildlife photography, 8k photo, NOT cartoon, NOT illustration, NOT painting, NOT 3D, NOT anime"
+# --- PHOTO - TUMHARI APNI ---
+print("Tumhari apni photo lag rahi hai...")
+if not os.path.exists("daily-pic.jpg"):
+    print("CRITICAL: daily-pic.jpg nahi mili!")
+    exit(1)
 
-BIRD_SCENES = {
-    "Forest Birds": ["Two colorful wild birds sitting together on a mossy tree branch in a green forest, morning sunlight", "A flock of small birds flying over green forest at golden hour", "Colorful birds bathing in a small forest pond, sunlight through leaves"],
-    "Morning Sparrow": ["A small brown house sparrow sitting on a wooden garden fence at sunrise, warm golden light", "Sparrow eating seeds on a garden stone, morning dew", "Two sparrows chirping on a tree branch in spring garden"],
-    "Nightingale": ["A brown nightingale bird singing on a green branch, soft morning forest light, beak open", "Nightingale sitting on a mossy branch near a stream", "Nightingale in dense green forest, evening light"],
-    "Canary": ["A bright yellow canary bird sitting on a perch near a sunny window, clear detailed feathers", "Yellow canary singing in a green garden, bright daylight", "Canary on a blooming flower branch, spring"],
-    "Robin": ["A european robin with bright red breast sitting on a branch with green leaves, garden background", "Robin on snowy branch in winter garden", "Robin looking for worms on green lawn, morning"],
-    "Dove": ["A white mourning dove sitting peacefully on a tree branch, soft daylight, calm garden", "Two white doves on a wooden fence, sunset", "Dove flying over green valley, blue sky"],
-    "Parrot": ["A green and red macaw parrot sitting on a tropical branch, bright natural light", "Parrot eating fruit in tropical jungle", "Two parrots on a palm branch, sunny day"],
-    "Cuckoo": ["A common cuckoo bird sitting on a high tree branch, green forest background", "Cuckoo calling from top of pine tree", "Cuckoo flying over green meadow"],
-    "Owl": ["A barn owl with big round eyes sitting on a wooden branch, soft evening light", "Owl in dark forest, moonlight", "Owl sitting on old oak tree, autumn leaves"],
-    "Finch": ["A colorful gouldian finch with red and yellow feathers sitting on a green branch, bright daylight", "Finch flock on a sunflower field", "Finch singing on a cherry blossom branch"],
-}
-scenes = BIRD_SCENES.get(bird, BIRD_SCENES["Forest Birds"])
-rng_pic = random.Random(f"{today_str}-{bird}-{time.time()}")
-scene = rng_pic.choice(scenes)
-random_seed = random.randint(1, 999999999)
-full_prompt = f"{scene}, {BASE_STYLE}, {mood.lower()} mood, unique photo"
-encoded = urllib.parse.quote(full_prompt)
-pic_url = f"https://image.pollinations.ai/prompt/{encoded}?width=1280&height=720&seed={random_seed}&model=flux&enhance=true&nologo=true"
-
-photo_ok = False
-for try_no in range(3):
-    try:
-        print(f"AI Photo Try {try_no+1}/3... Seed: {random_seed}")
-        r = requests.get(pic_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=120)
-        if r.status_code == 200 and len(r.content) > 30000:
-            open("bg.jpg", "wb").write(r.content)
-            print(f"AI REAL Photo tayyar! Bird: {bird} Scene: {scene[:40]}")
-            photo_ok = True
-            break
-        else:
-            time.sleep(5)
-    except Exception as e:
-        print(f"Photo try fail: {e}")
-        time.sleep(5)
-
-if not photo_ok:
-    print("AI fail, backup Pexels photo...")
-    # FIX: 1 ki jagah 3 backup pics, taake 1 fail ho to dusri chale
-    pexels_list = [
-        "https://images.pexels.com/photos/1661179/pexels-photo-1661179.jpeg?auto=compress&cs=tinysrgb&w=1280&h=720",
-        "https://images.pexels.com/photos/3497589/pexels-photo-3497589.jpeg?auto=compress&cs=tinysrgb&w=1280&h=720",
-        "https://images.pexels.com/photos/2575409/pexels-photo-2575409.jpeg?auto=compress&cs=tinysrgb&w=1280&h=720",
-    ]
-    r2 = requests.get(random.choice(pexels_list), timeout=30)
-    open("bg.jpg", "wb").write(r2.content)
+shutil.copy("daily-pic.jpg", "bg.jpg")
 
 from PIL import Image, ImageDraw, ImageFont
 img = Image.open("bg.jpg").convert("RGB")
@@ -100,178 +57,18 @@ except:
 draw.text((35, 585), f"8 Hours {bird} Sounds", fill=(255, 255, 255), font=f1)
 draw.text((35, 650), f"{mood} | Relax, Sleep, Study", fill=(255, 220, 100), font=f2)
 img.save("bg.jpg")
-print("Thumbnail tayyar! AI Real Photo + Title!")
+print("Thumbnail tayyar! Tumhari Photo + Title!")
 
-# --- 4. AUDIO - NAYI SETTING: Xeno + Wikimedia Backup ---
-print("Bot Xeno-canto se 5 REAL awazein utha raha hai...")
-XENO_QUERY = {
-    "Forest Birds": "birds chirping",
-    "Morning Sparrow": "Passer domesticus",
-    "Nightingale": "Luscinia megarhynchos",
-    "Canary": "Serinus canaria",
-    "Robin": "Erithacus rubecula",
-    "Dove": "Streptopelia decaocto",
-    "Parrot": "Psittacula krameri",
-    "Cuckoo": "Cuculus canorus",
-    "Owl": "Tyto alba",
-    "Finch": "Fringilla coelebs",
-}
-xeno_q = XENO_QUERY.get(bird, "birds chirping")
-bird_files = []
-file_counter = [0]  # FIX 1: Har file ka naam hamesha ALAG hoga, upar nahi chadhega
-
-def is_valid_audio(path):
-    # FIX 2: File sahi hai ya kharab, pehle check karo
-    if not os.path.exists(path) or os.path.getsize(path) < 10000:
-        return False
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "null", "-"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    return r.returncode == 0
-
-def download_one_file(url, idx):
-    # NAYI SETTING: Xeno ho ya Wikimedia, 1 hi function se download + check
-    fname = f"bird_{idx}.mp3"
-    try:
-        audio_data = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=40).content
-        if len(audio_data) < 10000:
-            print("Skip - choti file")
-            return None
-        open(fname, "wb").write(audio_data)
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", fname, "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "4", f"bird_{idx}_fixed.mp3"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if os.path.exists(f"bird_{idx}_fixed.mp3") and is_valid_audio(f"bird_{idx}_fixed.mp3"):
-            os.replace(f"bird_{idx}_fixed.mp3", fname)
-        if is_valid_audio(fname):
-            print(f"OK - {fname} sahi hai")
-            return fname
-        else:
-            print(f"Skip - kharab file {fname}")
-            if os.path.exists(fname):
-                os.remove(fname)
-            return None
-    except Exception as e:
-        print(f"Skip: {e}")
-        return None
-
-def download_xeno(query, count=5):
-    files = []
-    # NAYI SETTING: Pehle API v2, phir v3 - dono try karo
-    for api_ver in ["2", "3"]:
-        if len(files) >= count:
-            break
-        try:
-            api_url = f"https://xeno-canto.org/api/{api_ver}/recordings?query={urllib.parse.quote(query)}"
-            resp = requests.get(api_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
-            print(f"Xeno v{api_ver} status: {resp.status_code}")
-            data = resp.json()
-            hits = data.get("recordings", [])
-            print(f"Xeno-canto se {len(hits)} REAL awazein mili! Query: {query} v{api_ver}")
-            if not hits:
-                continue
-            rng = random.Random(f"{today_str}-{query}-{time.time()}-{random.randint(1,99999)}")
-            rng.shuffle(hits)
-            for hit in hits:
-                if len(files) >= count:
-                    break
-                mp3_url = hit.get("file")
-                if not mp3_url:
-                    continue
-                if mp3_url.startswith("//"):
-                    mp3_url = "https:" + mp3_url
-                idx = file_counter[0]
-                file_counter[0] += 1
-                print(f"Downloading: {hit.get('en','bird')} - ID {hit.get('id')}")
-                got = download_one_file(mp3_url, idx)
-                if got:
-                    files.append(got)
-        except Exception as e:
-            print(f"Xeno v{api_ver} fail: {e}")
-    return files
-
-def download_wikimedia(query, count=5):
-    # NAYI SETTING: Xeno ne 0 diya to Wikimedia se REAL awaz
-    files = []
-    try:
-        print(f"Wikimedia se REAL awaz dhoond raha hun: {query}")
-        api_url = "https://commons.wikimedia.org/w/api.php"
-        params = {
-            "action": "query", "format": "json",
-            "generator": "search", "gsrsearch": f"filetype:audio {query} bird song",
-            "gsrnamespace": 6, "gsrlimit": 15,
-            "prop": "imageinfo", "iiprop": "url"
-        }
-        resp = requests.get(api_url, params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
-        data = resp.json()
-        pages = data.get("query", {}).get("pages", {})
-        urls = []
-        for p in pages.values():
-            u = p.get("imageinfo", [{}])[0].get("url", "")
-            if u.lower().endswith((".ogg", ".mp3", ".wav", ".flac")):
-                urls.append(u)
-        print(f"Wikimedia se {len(urls)} files mili!")
-        random.shuffle(urls)
-        for u in urls:
-            if len(files) >= count:
-                break
-            idx = file_counter[0]
-            file_counter[0] += 1
-            print(f"Downloading Wikimedia: {u[:80]}")
-            got = download_one_file(u, idx)
-            if got:
-                files.append(got)
-    except Exception as e:
-        print(f"Wikimedia fail: {e}")
-    return files
-
-bird_files = download_xeno(xeno_q, 5)
-
-if len(bird_files) < 3:
-    print("Xeno se kam mili, dusri REAL query try ho rahi hai...")
-    bird_files += download_xeno("birds chirping forest", 5 - len(bird_files))
-
-if len(bird_files) < 3:
-    print("Xeno BLOCK hai, ab Wikimedia backup se le raha hun...")
-    bird_files += download_wikimedia(xeno_q, 5 - len(bird_files))
-
-if len(bird_files) < 3:
-    print("Wikimedia dusri query...")
-    bird_files += download_wikimedia("bird song", 5 - len(bird_files))
-
-if len(bird_files) < 3:
-    print("Wikimedia teesri query...")
-    bird_files += download_wikimedia("birds chirping", 5 - len(bird_files))
-
-if len(bird_files) == 0:
-    print("CRITICAL: Koi REAL awaz nahi mili, aaj video nahi banegi")
+# --- AUDIO - TUMHARI APNI RECORDING .aac ---
+print("Tumhari apni recording se 8 ghante ban rahe hain...")
+if not os.path.exists("daily-birds.aac"):
+    print("CRITICAL: daily-birds.aac nahi mili!")
     exit(1)
 
-print(f"Total {len(bird_files)} REAL birds mil gaye, ab MIX ban raha hai...")
+subprocess.run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", "daily-birds.aac", "-t", "28800", "-c:a", "aac", "-b:a", "128k", "full_8h.m4a"], check=True)
+print("8 ghante ka loop tayyar! Tumhari awaz!")
 
-hour_files = []
-for hour in range(8):
-    rng = random.Random(f"{today_str}-hour-{hour}-{random.randint(1,9999)}")
-    chosen = rng.sample(bird_files, min(5, len(bird_files)))
-    print(f"Ghanta {hour+1}/8 Mix: {chosen}")
-    volumes = [0.8, 0.4, 0.35, 0.3, 0.25]
-    inputs = []
-    filters = []
-    for j, bf in enumerate(chosen):
-        inputs.extend(["-stream_loop", "-1", "-i", bf])
-        filters.append(f"[{j}:a]aresample=44100,volume={volumes[j]}[a{j}]")
-    filter_complex = ";".join(filters) + f";{''.join([f'[a{j}]' for j in range(len(chosen))])}amix=inputs={len(chosen)}:duration=longest:dropout_transition=0,aresample=44100[aout]"
-    cmd_mix = ["ffmpeg", "-y"] + inputs + ["-filter_complex", filter_complex, "-map", "[aout]", "-t", "3600", "-c:a", "aac", "-b:a", "128k", f"hour_{hour}.m4a"]
-    # FIX 3: check=True HATA diya, fail hua to backup se banega, rukega nahi
-    r = subprocess.run(cmd_mix, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if r.returncode != 0 or not os.path.exists(f"hour_{hour}.m4a") or os.path.getsize(f"hour_{hour}.m4a") < 10000:
-        print(f"Ghanta {hour+1} mix fail, single file backup se bana raha hun...")
-        subprocess.run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", bird_files[0], "-t", "3600", "-c:a", "aac", "-b:a", "128k", f"hour_{hour}.m4a"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    hour_files.append(f"hour_{hour}.m4a")
-
-with open("concat.txt", "w") as f:
-    for hf in hour_files:
-        f.write(f"file '{hf}'\n")
-subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", "concat.txt", "-c", "copy", "full_8h.m4a"], check=True)
-print("8 ghante ka MIX tayyar!")
-
-# --- 5. Video ---
+# --- Video ---
 print("Video ban rahi hai...")
 cmd_video = [
     "ffmpeg", "-y",
@@ -288,7 +85,7 @@ cmd_video = [
 subprocess.run(cmd_video, check=True)
 print("Video tayyar!")
 
-# --- 6. YouTube Upload ---
+# --- YouTube Upload ---
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from google.oauth2.credentials import Credentials
