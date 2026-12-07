@@ -59,14 +59,13 @@ draw.text((35, 650), f"{mood} | Relax, Sleep, Study", fill=(255, 220, 100), font
 img.save("bg.jpg")
 print("Thumbnail tayyar! Tumhari Photo + Title!")
 
-# --- AUDIO - TUMHARI APNI RECORDING ---
+# --- AUDIO - TUMHARI APNI RECORDING .aac ---
 print("Tumhari apni recording se 8 ghante ban rahe hain...")
-if not os.path.exists("daily-birds.m4a"):
-    print("CRITICAL: daily-birds.m4a nahi mili!")
+if not os.path.exists("daily-birds.aac"):
+    print("CRITICAL: daily-birds.aac nahi mili!")
     exit(1)
 
-# 7 min wali file ko 8 ghante tak loop karo
-subprocess.run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", "daily-birds.m4a", "-t", "28800", "-c:a", "aac", "-b:a", "128k", "full_8h.m4a"], check=True)
+subprocess.run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", "daily-birds.aac", "-t", "28800", "-c:a", "aac", "-b:a", "128k", "full_8h.m4a"], check=True)
 print("8 ghante ka loop tayyar! Tumhari awaz!")
 
 # --- Video ---
