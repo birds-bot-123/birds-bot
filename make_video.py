@@ -61,12 +61,12 @@ print("Thumbnail tayyar! Tumhari Photo + Title!")
 
 # --- AUDIO - TUMHARI APNI RECORDING ---
 print("Tumhari apni recording se 8 ghante ban rahe hain...")
-if not os.path.exists("daily-birds.mp3"):
-    print("CRITICAL: daily-birds.mp3 nahi mili!")
+if not os.path.exists("daily-birds.m4a"):
+    print("CRITICAL: daily-birds.m4a nahi mili!")
     exit(1)
 
-# 10 min wali file ko 8 ghante tak loop karo
-subprocess.run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", "daily-birds.mp3", "-t", "28800", "-c:a", "aac", "-b:a", "128k", "full_8h.m4a"], check=True)
+# 7 min wali file ko 8 ghante tak loop karo
+subprocess.run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", "daily-birds.m4a", "-t", "28800", "-c:a", "aac", "-b:a", "128k", "full_8h.m4a"], check=True)
 print("8 ghante ka loop tayyar! Tumhari awaz!")
 
 # --- Video ---
