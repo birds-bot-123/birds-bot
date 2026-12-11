@@ -14,9 +14,9 @@ except:
     state = {}
 
 # --- Title / Description ---
-BIRDS = ["Forest Birds", "Morning Sparrow", "Nightingale", "Canary", "Robin", "Dove", "Parrot", "Cuckoo", "Owl", "Finch"]
+BIRDS = ["Village Birds", "Morning Birds", "Village Birds", "Morning Birds", "Village Birds", "Morning Birds", "Village Birds", "Morning Birds", "Village Birds", "Morning Birds"]
 MOODS = ["Relaxing", "Calming", "Peaceful", "Soothing", "Healing", "Meditation", "Deep Sleep", "Focus", "Study", "Nature"]
-PLACES = ["Peaceful Forest", "Quiet Garden", "Green Valley", "Morning Woods", "Hidden Lake", "Mountain Forest", "Country Meadow"]
+PLACES = ["Village Garden", "Village Morning", "Quiet Village", "Village Courtyard", "Peaceful Village", "Village Rooftop", "Village Fields"]
 
 bird = BIRDS[(day_num * 3 + 1) % len(BIRDS)]
 mood = MOODS[(day_num * 7 + 2) % len(MOODS)]
