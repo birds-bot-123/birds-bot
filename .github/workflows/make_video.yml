@@ -2,7 +2,7 @@ name: Daily Birds Video
 
 on:
   schedule:
-    - cron: '0 0 * * *'    # Subah 5:00 baje Pakistan
+    - cron: '0 18 * * *'    # Raat 11:00 baje Pakistan
   workflow_dispatch:
 
 permissions:
